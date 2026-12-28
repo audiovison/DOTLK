@@ -26,5 +26,4 @@ runtime ABI / stdlib API) are versioned separately — see
 
 - No parser yet: `dotlk check` is lexical only; `build`/`run` need
   M06/M07 (LLVM). Syntax is a pre-freeze draft (M01 gate).
-- GitHub repository not yet created/pushed (owner `gh auth login`
-  step, audit 15 §4); CI has not run on GitHub until that first push.
+- GitHub repository created at https://github.com/dotsoftwarelk/DOTLK and CI verified there.

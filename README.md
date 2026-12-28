@@ -9,10 +9,7 @@ safety by default where it costs nothing. DOTLK has its **own**
 language specification, frontend, HIR/MIR, and type/memory rules;
 LLVM is used only as the code-generation backend from milestone M06.
 
-> Repository (proposed): `github.com/dotsoftwarelk/DOTLK` — creation
-> is pending owner `gh auth login` + push (see
-> `docs/audit/15-implementation-backlog.md` §4). Until that push, CI
-> below is *configured and locally verified*, not yet run on GitHub.
+> Repository: https://github.com/dotsoftwarelk/DOTLK — CI runs on GitHub Actions for every push and pull request (see the Actions tab).
 
 ## Status — honest, per milestone
 
