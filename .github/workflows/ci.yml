@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build + test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache build directory
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: ${{ runner.os }}-build-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'compiler/**', 'tests/**') }}
+          restore-keys: |
+            ${{ runner.os }}-build-
+
+      - name: Install Ninja (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build
+
+      - name: Configure (Linux, Ninja)
+        if: runner.os == 'Linux'
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Configure (Windows, Visual Studio generator)
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -A x64 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: cmake --build build -j 2
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: cmake --build build --config Release
+
+      - name: Lex-check the examples (Linux)
+        if: runner.os == 'Linux'
+        run: ./build/dotlk check examples/hello.dotlk examples/vector2.dotlk
+
+      - name: Lex-check the examples (Windows)
+        if: runner.os == 'Windows'
+        run: ./build/Release/dotlk.exe check examples/hello.dotlk examples/vector2.dotlk
+
+      - name: Test (Linux)
+        if: runner.os == 'Linux'
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Test (Windows)
+        if: runner.os == 'Windows'
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  format:
+    name: clang-format check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-format
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang-format
+      - name: Check formatting (repo .clang-format)
+        run: >
+          clang-format --dry-run --Werror
+          compiler/lexer/*.cpp compiler/lexer/*.hpp
+          compiler/diagnostics/*.hpp
+          compiler/driver/*.cpp compiler/codegen/*.hpp
+          tests/lexer/*.cpp tests/diagnostics/*.cpp
+
+  static-analysis:
+    name: clang-tidy (report-only at M00)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja + clang-tidy
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build clang-tidy
+      - name: Configure with compile commands
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+      - name: Run clang-tidy on first-party sources
+        run: >
+          clang-tidy -p build
+          compiler/lexer/Lexer.cpp
+          compiler/driver/main.cpp
+          tests/lexer/lexer_tests.cpp
+          tests/diagnostics/diagnostic_tests.cpp
