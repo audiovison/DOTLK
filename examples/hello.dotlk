@@ -1,0 +1,9 @@
+module hello;
+
+fn main() -> i32 {
+    let message: string = "Hello from DOTLK!";
+
+    print(message);
+
+    return 0;
+}

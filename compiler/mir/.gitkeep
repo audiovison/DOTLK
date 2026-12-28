@@ -1,0 +1,7 @@
+Planned DOTLK module: compiler/mir
+Milestone: M06 (pre-LLVM IR)
+Owner: LLVM Backend Engineering
+
+This directory is part of the M00 repository structure (see docs/audit/02-technical-architecture.md).
+It intentionally contains no implementation yet. Milestones are implemented in order;
+see docs/audit/08-m00-m21-roadmap.md. Do not add placeholder code to claim progress.
